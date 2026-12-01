@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Simulador educativo de cobertura y eficacia de pruebas de software.">
+  <title>Simulador | Cobertura y eficacia de pruebas</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182433;
+      --muted: #5d6b7a;
+      --line: #d8e0e8;
+      --surface: #ffffff;
+      --page: #f3f6f9;
+      --blue: #245b8f;
+      --blue-soft: #e8f1f9;
+      --orange: #c66a25;
+      --orange-soft: #fff1e6;
+      --focus: #1669c1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 40px;
+      background: var(--page);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    main { width: min(900px, 100%); margin: 0 auto; }
+    header { margin-bottom: 22px; }
+    .eyebrow {
+      margin: 0 0 7px;
+      color: var(--blue);
+      font-size: .78rem;
+      font-weight: 750;
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    h1 { margin: 0; font-size: clamp(1.55rem, 4vw, 2.15rem); line-height: 1.18; }
+    .intro { max-width: 720px; margin: 10px 0 0; color: var(--muted); }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .9fr); gap: 18px; align-items: start; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 3px 12px rgba(24, 36, 51, .045);
+    }
+    h2 { margin: 0 0 18px; font-size: 1.12rem; }
+    .control { margin: 0 0 25px; }
+    .control:last-of-type { margin-bottom: 18px; }
+    .control-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 8px; }
+    label { font-weight: 650; }
+    output { color: var(--blue); font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    input[type="range"] { width: 100%; margin: 4px 0; accent-color: var(--blue); cursor: pointer; }
+    .range-scale { display: flex; justify-content: space-between; color: var(--muted); font-size: .78rem; }
+    input:focus-visible, button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    button {
+      border: 1px solid #9eacba;
+      background: #fff;
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 10px 15px;
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+    }
+    button:hover { background: #f5f8fb; }
+    .results { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .metric {
+      min-height: 100px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fbfcfd;
+    }
+    .metric.escape { background: var(--orange-soft); border-color: #f0d4bf; }
+    .metric.rate { grid-column: 1 / -1; background: var(--blue-soft); border-color: #cbdceb; }
+    .metric-label { display: block; color: var(--muted); font-size: .87rem; font-weight: 600; }
+    .metric-value { display: block; margin-top: 3px; font-size: clamp(1.65rem, 4vw, 2.1rem); line-height: 1.2; font-weight: 780; font-variant-numeric: tabular-nums; }
+    .metric.escape .metric-value { color: #9a4b13; }
+    .metric.rate .metric-value { color: var(--blue); }
+    .chart-wrap { margin-top: 22px; }
+    .chart-title { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 9px; }
+    .chart-title strong { font-size: .95rem; }
+    .chart-title span { color: var(--muted); font-size: .8rem; }
+    .bar {
+      display: flex;
+      width: 100%;
+      height: 30px;
+      overflow: hidden;
+      border-radius: 7px;
+      background: #e7edf2;
+      border: 1px solid #d6dfe7;
+    }
+    .bar-detected { width: 42%; background: var(--blue); transition: none; }
+    .bar-escaped { width: 58%; background: var(--orange); transition: none; }
+    .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 10px; color: var(--muted); font-size: .84rem; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+    .explanation { margin: 16px 0 0; color: var(--muted); font-size: .91rem; }
+    .notice {
+      display: none;
+      margin-top: 16px;
+      padding: 11px 13px;
+      border: 1px solid #e7c58d;
+      border-radius: 9px;
+      background: #fff8e9;
+      color: #70480e;
+      font-size: .9rem;
+      font-weight: 650;
+    }
+    .notice.visible { display: block; }
+    .limits {
+      margin-top: 18px;
+      padding: 16px 18px;
+      border: 1px solid #cbd5df;
+      border-left: 4px solid #75899d;
+      border-radius: 10px;
+      background: #eef2f6;
+      color: #394858;
+      font-size: .88rem;
+    }
+    .limits strong { display: block; margin-bottom: 4px; color: var(--ink); }
+    .footer-note { margin: 14px 2px 0; color: var(--muted); font-size: .78rem; }
+    @media (max-width: 700px) {
+      body { padding: 20px 12px 30px; }
+      .layout { grid-template-columns: 1fr; }
+      .panel { padding: 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">Ingeniería de Software · Aseguramiento de calidad</p>
+      <h1>Simulador de cobertura y eficacia de pruebas</h1>
+      <p class="intro">Explorá cómo la cobertura del código y la eficacia de los casos de prueba influyen en la cantidad de defectos que se detectan y en los que llegan a escapar de la etapa de pruebas.</p>
+    </header>
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="inputs-title">
+        <h2 id="inputs-title">Parámetros de entrada</h2>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="total">Defectos totales inyectados</label>
+            <output id="total-value" for="total">100 defectos</output>
+          </div>
+          <input id="total" type="range" min="10" max="500" step="1" value="100">
+          <div class="range-scale"><span>10</span><span>500 defectos</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="coverage">Cobertura de pruebas</label>
+            <output id="coverage-value" for="coverage">70 %</output>
+          </div>
+          <input id="coverage" type="range" min="0" max="100" step="1" value="70">
+          <div class="range-scale"><span>0 %</span><span>100 %</span></div>
+        </div>
+
+        <div class="control">
+          <div class="control-head">
+            <label for="efficacy">Eficacia de las pruebas</label>
+            <output id="efficacy-value" for="efficacy">60 %</output>
+          </div>
+          <input id="efficacy" type="range" min="0" max="100" step="1" value="60">
+          <div class="range-scale"><span>0 %</span><span>100 %</span></div>
+        </div>
+
+        <button id="reset" type="button">Restablecer valores</button>
+      </section>
+
+      <section class="panel" aria-labelledby="results-title" aria-live="polite">
+        <h2 id="results-title">Resultados de la simulación</h2>
+        <div class="results">
+          <div class="metric">
+            <span class="metric-label">Defectos detectados</span>
+            <strong class="metric-value" id="detected">42</strong>
+          </div>
+          <div class="metric escape">
+            <span class="metric-label">Defectos escapados</span>
+            <strong class="metric-value" id="escaped">58</strong>
+          </div>
+          <div class="metric rate">
+            <span class="metric-label">Tasa de escape</span>
+            <strong class="metric-value" id="rate">58.0 %</strong>
+          </div>
+        </div>
+
+        <div class="notice" id="notice" role="status">Con cobertura o eficacia en 0, no se detecta ningún defecto</div>
+
+        <div class="chart-wrap">
+          <div class="chart-title">
+            <strong>Distribución de defectos</strong>
+            <span id="chart-total">Total: 100</span>
+          </div>
+          <div class="bar" role="img" id="bar" aria-label="42 defectos detectados y 58 defectos escapados">
+            <div class="bar-detected" id="detected-bar"></div>
+            <div class="bar-escaped" id="escaped-bar"></div>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:#245b8f"></i><span id="detected-legend">Detectados: 42 (42 %)</span></span>
+            <span class="legend-item"><i class="swatch" style="background:#c66a25"></i><span id="escaped-legend">Escapados: 58 (58 %)</span></span>
+          </div>
+        </div>
+
+        <p class="explanation" id="explanation">La tasa de escape indica qué porcentaje de los defectos totales no fue detectado durante las pruebas. En este escenario, escapó el 58.0 % de los defectos.</p>
+      </section>
+    </div>
+
+    <aside class="limits">
+      <strong>Límites del modelo</strong>
+      Este modelo asume que la cobertura y la eficacia son independientes, que los defectos se distribuyen uniformemente en el código y que no hay defectos que se enmascaren entre sí. No modela severidad, ni defectos que aparecen después de la entrega, ni el costo de aumentar la cobertura o la eficacia.
+    </aside>
+    <p class="footer-note">Modelo didáctico simplificado. Los resultados se recalculan automáticamente al modificar los parámetros.</p>
+  </main>
+
+  <script>
+    (() => {
+      const totalInput = document.getElementById('total');
+      const coverageInput = document.getElementById('coverage');
+      const efficacyInput = document.getElementById('efficacy');
+
+      const elements = {
+        totalValue: document.getElementById('total-value'),
+        coverageValue: document.getElementById('coverage-value'),
+        efficacyValue: document.getElementById('efficacy-value'),
+        detected: document.getElementById('detected'),
+        escaped: document.getElementById('escaped'),
+        rate: document.getElementById('rate'),
+        detectedBar: document.getElementById('detected-bar'),
+        escapedBar: document.getElementById('escaped-bar'),
+        bar: document.getElementById('bar'),
+        chartTotal: document.getElementById('chart-total'),
+        detectedLegend: document.getElementById('detected-legend'),
+        escapedLegend: document.getElementById('escaped-legend'),
+        explanation: document.getElementById('explanation'),
+        notice: document.getElementById('notice')
+      };
+
+      function update() {
+        const total = Number(totalInput.value);
+        const coverage = Number(coverageInput.value);
+        const efficacy = Number(efficacyInput.value);
+
+        // Fórmulas definidas para este modelo; no modificar.
+        const detected = Math.round(total * (coverage / 100) * (efficacy / 100));
+        const escaped = total - detected;
+        const escapeRate = total === 0 ? '—' : ((escaped / total) * 100).toFixed(1);
+
+        const detectedShare = (detected / total) * 100;
+        const escapedShare = (escaped / total) * 100;
+
+        elements.totalValue.textContent = `${total} defectos`;
+        elements.coverageValue.textContent = `${coverage} %`;
+        elements.efficacyValue.textContent = `${efficacy} %`;
+        elements.detected.textContent = detected;
+        elements.escaped.textContent = escaped;
+        elements.rate.textContent = escapeRate === '—' ? '—' : `${escapeRate} %`;
+
+        elements.detectedBar.style.width = `${detectedShare}%`;
+        elements.escapedBar.style.width = `${escapedShare}%`;
+        elements.chartTotal.textContent = `Total: ${total}`;
+        elements.detectedLegend.textContent = `Detectados: ${detected} (${detectedShare.toFixed(1)} %)`;
+        elements.escapedLegend.textContent = `Escapados: ${escaped} (${escapedShare.toFixed(1)} %)`;
+        elements.bar.setAttribute('aria-label',
+          `${detected} defectos detectados (${detectedShare.toFixed(1)} %) y ${escaped} defectos escapados (${escapedShare.toFixed(1)} %)`
+        );
+
+        elements.explanation.textContent = escapeRate === '—'
+          ? 'La tasa de escape no se puede calcular cuando el total de defectos es cero.'
+          : `La tasa de escape indica qué porcentaje de los defectos totales no fue detectado durante las pruebas. En este escenario, escapó el ${escapeRate} % de los defectos.`;
+
+        elements.notice.classList.toggle('visible', coverage === 0 || efficacy === 0);
+      }
+
+      [totalInput, coverageInput, efficacyInput].forEach(input => {
+        input.addEventListener('input', update);
+      });
+
+      document.getElementById('reset').addEventListener('click', () => {
+        totalInput.value = 100;
+        coverageInput.value = 70;
+        efficacyInput.value = 60;
+        update();
+      });
+
+      update();
+    })();
+  </script>
+</body>
+</html>
